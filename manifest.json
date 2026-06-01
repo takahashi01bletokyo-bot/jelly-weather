@@ -1,0 +1,28 @@
+{
+  "name": "ぷるるん天気ダッシュボード",
+  "short_name": "ぷるるん天気",
+  "description": "主要都市の週間天気予報をちゅるんとチェック",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fef2f2",
+  "theme_color": "#f43f5e",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2698/2698194.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2698/2698194.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
+```
+
+### 2. `index.html` にリンクを追加する
+作成した `manifest.json` をウェブアプリに読み込ませる必要があります。今開いている `index.html` の `<head>` タグ内（`<title>` の下あたり）に、以下の1行を追加してください。
+
+```html
+<link rel="manifest" href="manifest.json">
