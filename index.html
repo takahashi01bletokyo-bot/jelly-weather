@@ -20,12 +20,11 @@
   <!-- アプリケーションが描画されるルート要素 -->
   <div id="root"></div>
 
-  <!-- Reactコードの記述（type="text/babel" とすることでJSXが動作します） -->
+  <!-- Reactコードの記述 -->
   <script type="text/babel">
-    // ReactからHooksなどを抽出
     const { useState, useEffect, useMemo } = React;
 
-    // 主要都市의 데이터
+    // 主要都市データ
     const CITIES = [
       { id: 'sapporo', name: '札幌', region: '北海道', lat: 43.06, lon: 141.35, code: '016000' },
       { id: 'sendai', name: '仙台', region: '東北', lat: 38.26, lon: 140.87, code: '040010' },
@@ -37,7 +36,7 @@
       { id: 'naha', name: '那覇', region: '沖縄', lat: 26.21, lon: 127.68, code: '471010' },
     ];
 
-    // サンプルデータの生成
+    // サンプルデータの生成 (未来1週間分)
     const generateMockWeatherData = () => {
       const weatherTypes = [
         { type: '晴れ', icon: 'sun', tempMaxDiff: 3, tempMinDiff: -3, pop: 10, humidity: 45 },
@@ -192,6 +191,8 @@
       const [tempUnit, setTempUnit] = useState('C');
       const [darkMode, setDarkMode] = useState(false);
       const [alertMessage, setAlertMessage] = useState(null);
+      // 日付選択のステート（インデックスで管理）
+      const [selectedDateIndex, setSelectedDateIndex] = useState(0);
 
       useEffect(() => {
         const mockData = generateMockWeatherData();
@@ -202,6 +203,11 @@
         }
       }, []);
 
+      // 都市やデータソースが切り替わったら、選択された日付を「今日(0)」に戻す
+      useEffect(() => {
+        setSelectedDateIndex(0);
+      }, [selectedCity, dataSource]);
+
       const currentCityInfo = useMemo(() => {
         return CITIES.find(c => c.id === selectedCity);
       }, [selectedCity]);
@@ -209,6 +215,9 @@
       const currentCityData = useMemo(() => {
         return weatherData[selectedCity] || [];
       }, [weatherData, selectedCity]);
+
+      // プルダウンで選択された日付のデータ
+      const targetDayData = currentCityData[selectedDateIndex] || currentCityData[0];
 
       const WeatherIconComponent = ({ type, className = "w-6 h-6" }) => {
         let name = "Sun";
@@ -236,10 +245,9 @@
           return;
         }
         
-        // 通常の編集用の共有URLを入力してしまった場合の自動修正セーフガード
+        // 編集用の共有URLを入力してしまった場合の自動修正セーフガード
         let targetUrl = spreadsheetUrl.trim();
         if (targetUrl.includes('/edit') && !targetUrl.includes('output=csv')) {
-          // 「/edit...」部分をウェブ公開用の 「/pub?output=csv」に変換を試みる
           targetUrl = targetUrl.replace(/\/edit(#gid=.*)?$/, "/pub?output=csv");
           setSpreadsheetUrl(targetUrl);
         }
@@ -248,47 +256,31 @@
         setConnectionStatus('idle');
 
         try {
-          // CORS制限やローカルファイル読み込みを突破しやすくするためのfetchオプションの設定
-          const fetchOptions = {
-            method: 'GET',
-            mode: 'cors',
-            credentials: 'omit',
-            headers: {
-              'Accept': 'text/csv, text/plain, */*'
-            }
-          };
-
+          const fetchOptions = { method: 'GET', mode: 'cors', credentials: 'omit', headers: { 'Accept': 'text/csv, text/plain, */*' } };
           const response = await fetch(targetUrl, fetchOptions);
           
           if (!response.ok) {
             throw new Error(`HTTP ${response.status}: スプレッドシートへのアクセスが拒否されました。`);
           }
-          
           const csvText = await response.text();
           
-          // 空データやHTML(ログイン画面など)が返ってきていないかの検証
           if (csvText.includes('<!DOCTYPE html') || csvText.includes('<html')) {
             throw new Error('公開設定エラー: スプレッドシートの中身ではなく、Googleのログイン画面(HTML)が返却されました。スプレッドシートの「ファイル」メニューから「共有」＞「ウェブに公開」が完了しているか再度確認してください。');
           }
 
-          // CSVパースロジック
           const lines = csvText.split('\n').map(line => line.split(','));
-          
           if (lines.length < 2 || lines[0].length < 2) {
             throw new Error('CSV形式エラー: 取得したデータの列数が足りません。スプレッドシートのデータ構造が正しいか確認してください。');
           }
 
           const headers = lines[0].map(h => h.trim());
-          
-          // 取得したCSVから都市ごとにデータを整理する
           const parsedData = {};
           CITIES.forEach(c => { parsedData[c.id] = []; });
-          
           let validRowCount = 0;
 
           for (let i = 1; i < lines.length; i++) {
             const row = lines[i];
-            if (row.length < 3) continue; // 列数が少なすぎる行はスキップ
+            if (row.length < 3) continue;
             
             const dateVal = row[0]?.trim();
             const cityName = row[1]?.trim();
@@ -327,26 +319,20 @@
             throw new Error('都市不一致エラー: スプレッドシート内に「札幌」「仙台」「東京」などの主要都市名が見つかりませんでした。都市名列(B列)に正しい日本語都市名が入力されているか確認してください。');
           }
 
-          // 正常にパースできたら反映
           setWeatherData(parsedData);
           localStorage.setItem('weather_spreadsheet_url', targetUrl);
           setDataSource('spreadsheet');
           setConnectionStatus('success');
           setAlertMessage({ type: 'success', text: 'スプレッドシートから美味しい天気予報データをちゅるんと同期しました！' });
+          setSelectedDateIndex(0); // 接続成功時に日付選択をリセット
         } catch (error) {
           setConnectionStatus('error');
           console.error(error);
-          
-          // file:// スキーマ実行時のCORSエラーやセキュリティ制約について、ユーザーに分かりやすいガイダンスを表示する
           let errorMessage = error.message;
           if (window.location.protocol === 'file:' && (errorMessage.includes('Failed to fetch') || errorMessage.includes('NetworkError'))) {
             errorMessage = '【ブラウザのセキュリティ制限(CORS)エラー】ローカルファイル(file://)から直接Googleのサーバーを呼び出す通信がブラウザによってブロックされました。これを回避するには、ファイルをWebサーバー経由で起動するか、VercelやGitHub Pages等のホスティングサービスにアップロードして起動してください。';
           }
-          
-          setAlertMessage({ 
-            type: 'error', 
-            text: errorMessage 
-          });
+          setAlertMessage({ type: 'error', text: errorMessage });
         } finally {
           setIsConnecting(false);
         }
@@ -359,6 +345,7 @@
           setDataSource('simulation');
           setIsConnecting(false);
           setAlertMessage({ type: 'success', text: 'カラフルなシミュレーション天気予報データを再作成しました！' });
+          setSelectedDateIndex(0); // リフレッシュ時にもリセット
         }, 800);
       };
 
@@ -507,58 +494,71 @@
 
                 {/* 気温グラフ ＆ ハイライト */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  {/* 今日 */}
+                  
+                  {/* 今日（または選択された日付）のハイライト */}
                   <div className={jellyStyle(darkMode ? 'bg-indigo-900 p-6 shadow-xl' : 'bg-white p-6 shadow-xl')}>
                     <div className="flex justify-between items-start">
                       <div>
-                        <span className="text-[10px] font-black text-rose-500 tracking-wider">TODAY FLAVOR</span>
+                        <span className="text-[10px] font-black text-rose-500 tracking-wider">
+                          {selectedDateIndex === 0 ? 'TODAY FLAVOR' : 'SELECTED FLAVOR'}
+                        </span>
                         <h3 className="text-2xl font-black mt-1 text-slate-800 dark:text-white">{currentCityInfo?.name}</h3>
                       </div>
-                      <span className="text-[9px] bg-pink-100 dark:bg-pink-950/50 text-pink-600 dark:text-pink-300 px-3 py-1 rounded-full font-black shadow-sm">
-                        TODAY
-                      </span>
+                      
+                      {/* 📅 日付選択プルダウン */}
+                      <div className="relative">
+                        <select 
+                          value={selectedDateIndex}
+                          onChange={(e) => setSelectedDateIndex(Number(e.target.value))}
+                          className="appearance-none bg-pink-50 dark:bg-indigo-950 text-pink-600 dark:text-pink-300 text-[10px] font-black px-3 py-1.5 pr-6 rounded-full outline-none border-2 border-pink-100 dark:border-indigo-800 cursor-pointer shadow-sm shadow-pink-100/50"
+                        >
+                          {currentCityData.map((d, idx) => (
+                            <option key={idx} value={idx}>{d.date}</option>
+                          ))}
+                        </select>
+                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-pink-500">
+                          <svg className="fill-current h-3 w-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+                        </div>
+                      </div>
                     </div>
                     
                     <div className="my-6 flex items-center justify-between gap-2">
                       <div className="flex items-center space-x-3">
-                        {/* 常に白くぷっくりとしたお皿の背景でアイコンを引き立てる */}
                         <div className="p-3 bg-white rounded-[1.8rem] border-2 border-pink-100 shadow-[inset_0_2px_4px_rgba(0,0,0,0.03),_0_4px_12px_rgba(244,63,94,0.08)] flex-shrink-0">
-                          <WeatherIconComponent type={currentCityData[0]?.icon} className="w-14 h-14" />
+                          <WeatherIconComponent type={targetDayData?.icon} className="w-14 h-14" />
                         </div>
                         <div>
-                          <div className="text-xs font-black text-pink-600 dark:text-pink-300">天気: {currentCityData[0]?.weather}</div>
+                          <div className="text-xs font-black text-pink-600 dark:text-pink-300">天気: {targetDayData?.weather}</div>
                         </div>
                       </div>
                       
-                      {/* 最高気温と最低気温をカラフルに縦並びで表示 */}
                       <div className="flex flex-col items-end space-y-1">
                         <div className="text-right">
                           <span className="text-[9px] text-rose-400 font-bold block uppercase tracking-wider">最高気温</span>
-                          <span className="text-2xl font-black text-rose-500 font-mono">{currentCityData[0]?.tempMax}°{tempUnit}</span>
+                          <span className="text-2xl font-black text-rose-500 font-mono">{targetDayData?.tempMax}°{tempUnit}</span>
                         </div>
                         <div className="text-right">
                           <span className="text-[9px] text-blue-400 font-bold block uppercase tracking-wider">最低気温</span>
-                          <span className="text-xl font-black text-blue-500 font-mono">{currentCityData[0]?.tempMin}°{tempUnit}</span>
+                          <span className="text-xl font-black text-blue-500 font-mono">{targetDayData?.tempMin}°{tempUnit}</span>
                         </div>
                       </div>
                     </div>
 
-                    {/* ステータスバッジの背景をクッキリ白背景に変更し、アイコンを追加して文字と数値を圧倒的に見やすく改善 */}
                     <div className="grid grid-cols-3 gap-3 pt-4 border-t border-rose-100/60 dark:border-indigo-950/40">
                       <div className="text-center p-2.5 bg-white rounded-2xl border-2 border-rose-100/50 shadow-[0_4px_12px_rgba(244,63,94,0.03)] flex flex-col items-center justify-center">
                         <Icon name="Droplets" className="w-5 h-5 text-sky-400 mb-1 drop-shadow-sm" />
                         <span className="text-[9px] text-slate-500 block font-black">湿度</span>
-                        <span className="text-xs font-black text-slate-800 mt-0.5 block font-mono">{currentCityData[0]?.humidity}%</span>
+                        <span className="text-xs font-black text-slate-800 mt-0.5 block font-mono">{targetDayData?.humidity}%</span>
                       </div>
                       <div className="text-center p-2.5 bg-white rounded-2xl border-2 border-rose-100/50 shadow-[0_4px_12px_rgba(244,63,94,0.03)] flex flex-col items-center justify-center">
                         <Icon name="CloudRain" className="w-5 h-5 text-indigo-400 mb-1 drop-shadow-sm" />
                         <span className="text-[9px] text-slate-500 block font-black">降水</span>
-                        <span className="text-xs font-black text-slate-800 mt-0.5 block font-mono">{currentCityData[0]?.precipitation}%</span>
+                        <span className="text-xs font-black text-slate-800 mt-0.5 block font-mono">{targetDayData?.precipitation}%</span>
                       </div>
                       <div className="text-center p-2.5 bg-white rounded-2xl border-2 border-rose-100/50 shadow-[0_4px_12px_rgba(244,63,94,0.03)] flex flex-col items-center justify-center">
                         <Icon name="Wind" className="w-5 h-5 text-teal-500 mb-1 drop-shadow-sm" />
                         <span className="text-[9px] text-slate-500 block font-black">風速</span>
-                        <span className="text-xs font-black text-slate-800 mt-0.5 block font-mono">{currentCityData[0]?.windSpeed}m</span>
+                        <span className="text-xs font-black text-slate-800 mt-0.5 block font-mono">{targetDayData?.windSpeed}m</span>
                       </div>
                     </div>
                   </div>
@@ -590,9 +590,13 @@
 
                         {/* ドット */}
                         {chartPaths.points.map((p, idx) => (
-                          <g key={`dots-${idx}`}>
-                            <circle cx={p.x} cy={p.yMax} r="6" fill="#f43f5e" />
-                            <circle cx={p.x} cy={p.yMin} r="6" fill="#3b82f6" />
+                          <g key={`dots-${idx}`} className="cursor-pointer" onClick={() => setSelectedDateIndex(idx)}>
+                            {/* 選択されている日付はドットを大きくハイライト */}
+                            {idx === selectedDateIndex && (
+                              <circle cx={p.x} cy={p.yMax} r="10" fill="#f43f5e" opacity="0.3" className="animate-pulse" />
+                            )}
+                            <circle cx={p.x} cy={p.yMax} r="6" fill="#f43f5e" stroke={idx === selectedDateIndex ? '#fff' : 'none'} strokeWidth="2" />
+                            <circle cx={p.x} cy={p.yMin} r="6" fill="#3b82f6" stroke={idx === selectedDateIndex ? '#fff' : 'none'} strokeWidth="2" />
                           </g>
                         ))}
                       </svg>
@@ -617,8 +621,15 @@
                       </thead>
                       <tbody className="divide-y divide-rose-50/40">
                         {currentCityData.map((day, idx) => (
-                          <tr key={idx} className="hover:bg-rose-50/10">
-                            <td className="py-2.5 font-black">{day.date}</td>
+                          <tr 
+                            key={idx} 
+                            onClick={() => setSelectedDateIndex(idx)}
+                            className={`transition-all cursor-pointer ${idx === selectedDateIndex ? (darkMode ? 'bg-indigo-800/40' : 'bg-rose-50/40') : 'hover:bg-rose-50/10'}`}
+                          >
+                            <td className="py-2.5 font-black flex items-center space-x-2">
+                              {idx === selectedDateIndex && <span className="w-1.5 h-1.5 rounded-full bg-pink-500 inline-block"></span>}
+                              <span>{day.date}</span>
+                            </td>
                             <td className="py-2.5 text-center font-bold">{day.weather}</td>
                             <td className="py-2.5 text-right text-rose-500 font-bold">{day.tempMax}°{tempUnit}</td>
                             <td className="py-2.5 text-right text-indigo-400 font-bold">{day.tempMin}°{tempUnit}</td>
