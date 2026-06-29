@@ -4,27 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ぷるるん天気ダッシュボード</title>
-  
-  <!-- 1. Tailwind CSS をCDNから読み込み -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- 2. React と ReactDOM をCDNから読み込み -->
   <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
-  
-  <!-- 3. Babel (JSXをブラウザで実行できるように変換するツール) を読み込み -->
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 </head>
 <body class="bg-rose-50/40">
 
-  <!-- アプリケーションが描画されるルート要素 -->
   <div id="root"></div>
 
-  <!-- Reactコードの記述 -->
   <script type="text/babel">
     const { useState, useEffect, useMemo } = React;
 
-    // 主要都市データ
     const CITIES = [
       { id: 'sapporo', name: '札幌', region: '北海道', lat: 43.06, lon: 141.35, code: '016000' },
       { id: 'sendai', name: '仙台', region: '東北', lat: 38.26, lon: 140.87, code: '040010' },
@@ -36,7 +27,6 @@
       { id: 'naha', name: '那覇', region: '沖縄', lat: 26.21, lon: 127.68, code: '471010' },
     ];
 
-    // サンプルデータの生成 (未来1週間分)
     const generateMockWeatherData = () => {
       const weatherTypes = [
         { type: '晴れ', icon: 'sun', tempMaxDiff: 3, tempMinDiff: -3, pop: 10, humidity: 45 },
@@ -51,8 +41,7 @@
 
       CITIES.forEach(city => {
         data[city.id] = [];
-        let baseMax = 20;
-        let baseMin = 12;
+        let baseMax = 20, baseMin = 12;
         if (city.id === 'sapporo') { baseMax = 12; baseMin = 4; }
         else if (city.id === 'sendai') { baseMax = 16; baseMin = 8; }
         else if (city.id === 'tokyo') { baseMax = 21; baseMin = 13; }
@@ -94,92 +83,26 @@
           });
         }
       });
-
       return data;
     };
 
-    // 確実に動作する純粋なインラインSVGアイコンラッパー
     const Icon = ({ name, className }) => {
       const icons = {
-        Sparkles: (
-          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
-            <path d="m5 3 1 2.5L8.5 6 6 7 5 9.5 4 7 1.5 6 4 5.5z"/>
-            <path d="m19 17 1 2.5 2.5.5-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/>
-          </svg>
-        ),
-        Sun: (
-          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="4"/>
-            <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
-          </svg>
-        ),
-        Cloud: (
-          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M17.5 19A3.5 3.5 0 0 0 21 15.5c0-2.79-2.54-4.5-5-4.5-.42-3.32-3.13-6-6.5-6C6.08 5 3.5 7.82 3.5 11.5c0 .35.03.69.08 1.03A5 5 0 0 0 8 22h9.5Z"/>
-          </svg>
-        ),
-        CloudRain: (
-          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
-            <path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/>
-          </svg>
-        ),
-        CloudLightning: (
-          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 8.58"/>
-            <path d="M13 11l-4 6h6l-4 6"/>
-          </svg>
-        ),
-        CloudSnow: (
-          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
-            <path d="M8 15h.01"/><path d="M8 19h.01"/><path d="M12 17h.01"/><path d="M12 21h.01"/><path d="M16 15h.01"/><path d="M16 19h.01"/>
-          </svg>
-        ),
-        MapPin: (
-          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
-            <circle cx="12" cy="10" r="3"/>
-          </svg>
-        ),
-        RefreshCw: (
-          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
-            <path d="M16 3h5v5"/>
-            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
-            <path d="M8 21H3v-5"/>
-          </svg>
-        ),
-        CheckCircle: (
-          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-            <polyline points="22 4 12 14.01 9 11.01"/>
-          </svg>
-        ),
-        Droplets: (
-          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.09 3 12.25c0 2.22 1.8 4.05 4 4.05z"/>
-            <path d="M17 18.5c1.37 0 2.5-1.14 2.5-2.53 0-.72-.35-1.41-1.07-2s-1.43-1.4-1.61-2.3c-.18.9-.71 1.77-1.43 2.35s-1.07 1.35-1.07 2.07c0 1.39 1.13 2.53 2.5 2.53z"/>
-          </svg>
-        ),
-        Wind: (
-          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12.8 19.6A2 2 0 1 0 14 16H2"/>
-            <path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/>
-            <path d="M9.8 15.2A2 2 0 1 1 11 12H2"/>
-          </svg>
-        )
+        Sparkles: <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="m5 3 1 2.5L8.5 6 6 7 5 9.5 4 7 1.5 6 4 5.5z"/><path d="m19 17 1 2.5 2.5.5-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>,
+        Sun: <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>,
+        Cloud: <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.5 19A3.5 3.5 0 0 0 21 15.5c0-2.79-2.54-4.5-5-4.5-.42-3.32-3.13-6-6.5-6C6.08 5 3.5 7.82 3.5 11.5c0 .35.03.69.08 1.03A5 5 0 0 0 8 22h9.5Z"/></svg>,
+        CloudRain: <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg>,
+        CloudLightning: <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 8.58"/><path d="M13 11l-4 6h6l-4 6"/></svg>,
+        CloudSnow: <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 15h.01"/><path d="M8 19h.01"/><path d="M12 17h.01"/><path d="M12 21h.01"/><path d="M16 15h.01"/><path d="M16 19h.01"/></svg>,
+        MapPin: <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>,
+        RefreshCw: <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M16 3h5v5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 21H3v-5"/></svg>,
+        CheckCircle: <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>,
+        Droplets: <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.09 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M17 18.5c1.37 0 2.5-1.14 2.5-2.53 0-.72-.35-1.41-1.07-2s-1.43-1.4-1.61-2.3c-.18.9-.71 1.77-1.43 2.35s-1.07 1.35-1.07 2.07c0 1.39 1.13 2.53 2.5 2.53z"/></svg>,
+        Wind: <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 15.2A2 2 0 1 1 11 12H2"/></svg>
       };
-
-      return icons[name] || (
-        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-        </svg>
-      );
+      return icons[name] || <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>;
     };
 
-    // メインコンポーネント
     function App() {
       const [weatherData, setWeatherData] = useState({});
       const [selectedCity, setSelectedCity] = useState('tokyo');
@@ -191,7 +114,6 @@
       const [tempUnit, setTempUnit] = useState('C');
       const [darkMode, setDarkMode] = useState(false);
       const [alertMessage, setAlertMessage] = useState(null);
-      // 日付選択のステート（インデックスで管理）
       const [selectedDateIndex, setSelectedDateIndex] = useState(0);
 
       useEffect(() => {
@@ -203,51 +125,34 @@
         }
       }, []);
 
-      // 都市やデータソースが切り替わったら、選択された日付を「今日(0)」に戻す
       useEffect(() => {
         setSelectedDateIndex(0);
       }, [selectedCity, dataSource]);
 
-      const currentCityInfo = useMemo(() => {
-        return CITIES.find(c => c.id === selectedCity);
-      }, [selectedCity]);
-
-      const currentCityData = useMemo(() => {
-        return weatherData[selectedCity] || [];
-      }, [weatherData, selectedCity]);
-
-      // プルダウンで選択された日付のデータ
+      const currentCityInfo = useMemo(() => CITIES.find(c => c.id === selectedCity), [selectedCity]);
+      const currentCityData = useMemo(() => weatherData[selectedCity] || [], [weatherData, selectedCity]);
       const targetDayData = currentCityData[selectedDateIndex] || currentCityData[0];
 
       const WeatherIconComponent = ({ type, className = "w-6 h-6" }) => {
         let name = "Sun";
         let color = "text-orange-400 drop-shadow-[0_2px_4px_rgba(251,146,60,0.4)]";
-        
-        if (type === 'cloud' || type === '曇り') {
-          name = "Cloud";
-          color = "text-sky-300 drop-shadow-[0_2px_4px_rgba(125,211,252,0.4)]";
-        } else if (type === 'rain' || type === '雨') {
-          name = "CloudRain";
-          color = "text-indigo-400 drop-shadow-[0_2px_4px_rgba(129,140,248,0.4)]";
-        } else if (type === 'lightning' || type === '雷雨') {
-          name = "CloudLightning";
-          color = "text-purple-400 drop-shadow-[0_2px_4px_rgba(192,132,252,0.4)]";
-        } else if (type === 'snow' || type === '雪') {
-          name = "CloudSnow";
-          color = "text-teal-300 drop-shadow-[0_2px_4px_rgba(115,237,216,0.4)]";
-        }
+        if (type === 'cloud' || type === '曇り') { name = "Cloud"; color = "text-sky-300 drop-shadow-[0_2px_4px_rgba(125,211,252,0.4)]"; } 
+        else if (type === 'rain' || type === '雨') { name = "CloudRain"; color = "text-indigo-400 drop-shadow-[0_2px_4px_rgba(129,140,248,0.4)]"; } 
+        else if (type === 'lightning' || type === '雷雨') { name = "CloudLightning"; color = "text-purple-400 drop-shadow-[0_2px_4px_rgba(192,132,252,0.4)]"; } 
+        else if (type === 'snow' || type === '雪') { name = "CloudSnow"; color = "text-teal-300 drop-shadow-[0_2px_4px_rgba(115,237,216,0.4)]"; }
         return <Icon name={name} className={`${className} ${color}`} />;
       };
 
+      // =============== 【重要】接続ロジックをJSON/API対応に進化 ===============
       const handleConnectSpreadsheet = async () => {
         if (!spreadsheetUrl) {
-          setAlertMessage({ type: 'error', text: 'スプレッドシートのURLを入力してください。' });
+          setAlertMessage({ type: 'error', text: 'URLを入力してください。' });
           return;
         }
         
-        // 編集用の共有URLを入力してしまった場合の自動修正セーフガード
         let targetUrl = spreadsheetUrl.trim();
-        if (targetUrl.includes('/edit') && !targetUrl.includes('output=csv')) {
+        // 古いCSV形式のURLが入力された場合のセーフガード
+        if (targetUrl.includes('/edit') && !targetUrl.includes('output=csv') && targetUrl.includes('docs.google.com')) {
           targetUrl = targetUrl.replace(/\/edit(#gid=.*)?$/, "/pub?output=csv");
           setSpreadsheetUrl(targetUrl);
         }
@@ -256,83 +161,109 @@
         setConnectionStatus('idle');
 
         try {
-          const fetchOptions = { method: 'GET', mode: 'cors', credentials: 'omit', headers: { 'Accept': 'text/csv, text/plain, */*' } };
-          const response = await fetch(targetUrl, fetchOptions);
-          
-          if (!response.ok) {
-            throw new Error(`HTTP ${response.status}: スプレッドシートへのアクセスが拒否されました。`);
-          }
-          const csvText = await response.text();
-          
-          if (csvText.includes('<!DOCTYPE html') || csvText.includes('<html')) {
-            throw new Error('公開設定エラー: スプレッドシートの中身ではなく、Googleのログイン画面(HTML)が返却されました。スプレッドシートの「ファイル」メニューから「共有」＞「ウェブに公開」が完了しているか再度確認してください。');
-          }
-
-          const lines = csvText.split('\n').map(line => line.split(','));
-          if (lines.length < 2 || lines[0].length < 2) {
-            throw new Error('CSV形式エラー: 取得したデータの列数が足りません。スプレッドシートのデータ構造が正しいか確認してください。');
-          }
-
-          const headers = lines[0].map(h => h.trim());
-          const parsedData = {};
+          const isGASUrl = targetUrl.includes('script.google.com');
+          let parsedData = {};
           CITIES.forEach(c => { parsedData[c.id] = []; });
           let validRowCount = 0;
 
-          for (let i = 1; i < lines.length; i++) {
-            const row = lines[i];
-            if (row.length < 3) continue;
+          if (isGASUrl) {
+            // [GAS API モード]
+            const response = await fetch(targetUrl); 
+            if (!response.ok) throw new Error(`HTTP ${response.status}: APIへのアクセスが拒否されました。`);
             
-            const dateVal = row[0]?.trim();
-            const cityName = row[1]?.trim();
-            const weatherVal = row[2]?.trim();
-            const maxTemp = parseInt(row[3]) || 20;
-            const minTemp = parseInt(row[4]) || 12;
-            const pop = parseInt(row[5]) || 10;
-            const humidity = parseInt(row[6]) || 60;
+            const result = await response.json();
+            if (result.status !== "success" || !result.data) {
+              throw new Error('API形式エラー: 想定されるデータ形式ではありません。GASのコードが最新か確認してください。');
+            }
             
-            if (!dateVal || !cityName) continue;
+            result.data.forEach(row => {
+              const targetCity = CITIES.find(c => c.name === row["都市名"]);
+              if (targetCity) {
+                let iconType = 'sun';
+                const weatherVal = row["天気"] || "";
+                if (weatherVal.includes('曇')) iconType = 'cloud';
+                else if (weatherVal.includes('雨')) iconType = 'rain';
+                else if (weatherVal.includes('雷')) iconType = 'lightning';
+                else if (weatherVal.includes('雪')) iconType = 'snow';
+                
+                parsedData[targetCity.id].push({
+                  date: row["日付"],
+                  weather: weatherVal,
+                  icon: iconType,
+                  tempMax: parseInt(row["最高気温"]) || 20,
+                  tempMin: parseInt(row["最低気温"]) || 12,
+                  precipitation: parseInt(row["降水確率"]) || 10,
+                  humidity: parseInt(row["湿度"]) || 60,
+                  windSpeed: parseFloat((3 + Math.random() * 5).toFixed(1)), // GASに風速がない場合はシミュレート
+                  reliability: 'A'
+                });
+                validRowCount++;
+              }
+            });
+          } else {
+            // [従来のCSV モード] (互換性維持)
+            const fetchOptions = { method: 'GET', mode: 'cors', credentials: 'omit', headers: { 'Accept': 'text/csv, text/plain, */*' } };
+            const response = await fetch(targetUrl, fetchOptions);
+            
+            if (!response.ok) throw new Error(`HTTP ${response.status}: アクセスが拒否されました。`);
+            const csvText = await response.text();
+            if (csvText.includes('<!DOCTYPE html') || csvText.includes('<html')) throw new Error('公開設定エラー: HTMLが返却されました。');
 
-            const targetCity = CITIES.find(c => c.name === cityName);
-            if (targetCity) {
-              let iconType = 'sun';
-              if (weatherVal.includes('曇')) iconType = 'cloud';
-              else if (weatherVal.includes('雨')) iconType = 'rain';
-              else if (weatherVal.includes('雷')) iconType = 'lightning';
-              else if (weatherVal.includes('雪')) iconType = 'snow';
+            const lines = csvText.split('\n').map(line => line.split(','));
+            if (lines.length < 2 || lines[0].length < 2) throw new Error('CSV形式エラー');
+
+            const headers = lines[0].map(h => h.trim());
+
+            for (let i = 1; i < lines.length; i++) {
+              const row = lines[i];
+              if (row.length < 3) continue;
               
-              parsedData[targetCity.id].push({
-                date: dateVal,
-                weather: weatherVal,
-                icon: iconType,
-                tempMax: maxTemp,
-                tempMin: minTemp,
-                precipitation: pop,
-                humidity: humidity,
-                windSpeed: 4.2,
-                reliability: 'A'
-              });
-              validRowCount++;
+              const dateVal = row[0]?.trim();
+              const cityName = row[1]?.trim();
+              const weatherVal = row[2]?.trim();
+              const maxTemp = parseInt(row[3]) || 20;
+              const minTemp = parseInt(row[4]) || 12;
+              const pop = parseInt(row[5]) || 10;
+              const humidity = parseInt(row[6]) || 60;
+              
+              if (!dateVal || !cityName) continue;
+
+              const targetCity = CITIES.find(c => c.name === cityName);
+              if (targetCity) {
+                let iconType = 'sun';
+                if (weatherVal.includes('曇')) iconType = 'cloud';
+                else if (weatherVal.includes('雨')) iconType = 'rain';
+                else if (weatherVal.includes('雷')) iconType = 'lightning';
+                else if (weatherVal.includes('雪')) iconType = 'snow';
+                
+                parsedData[targetCity.id].push({
+                  date: dateVal,
+                  weather: weatherVal,
+                  icon: iconType,
+                  tempMax: maxTemp,
+                  tempMin: minTemp,
+                  precipitation: pop,
+                  humidity: humidity,
+                  windSpeed: 4.2,
+                  reliability: 'A'
+                });
+                validRowCount++;
+              }
             }
           }
           
-          if (validRowCount === 0) {
-            throw new Error('都市不一致エラー: スプレッドシート内に「札幌」「仙台」「東京」などの主要都市名が見つかりませんでした。都市名列(B列)に正しい日本語都市名が入力されているか確認してください。');
-          }
+          if (validRowCount === 0) throw new Error('都市不一致エラー: データが取得できませんでした。');
 
           setWeatherData(parsedData);
           localStorage.setItem('weather_spreadsheet_url', targetUrl);
           setDataSource('spreadsheet');
           setConnectionStatus('success');
-          setAlertMessage({ type: 'success', text: 'スプレッドシートから美味しい天気予報データをちゅるんと同期しました！' });
-          setSelectedDateIndex(0); // 接続成功時に日付選択をリセット
+          setAlertMessage({ type: 'success', text: isGASUrl ? 'GASのAPIから美しい天気データをちゅるんと同期しました！' : 'スプレッドシートから同期しました！' });
+          setSelectedDateIndex(0); 
         } catch (error) {
           setConnectionStatus('error');
           console.error(error);
-          let errorMessage = error.message;
-          if (window.location.protocol === 'file:' && (errorMessage.includes('Failed to fetch') || errorMessage.includes('NetworkError'))) {
-            errorMessage = '【ブラウザのセキュリティ制限(CORS)エラー】ローカルファイル(file://)から直接Googleのサーバーを呼び出す通信がブラウザによってブロックされました。これを回避するには、ファイルをWebサーバー経由で起動するか、VercelやGitHub Pages等のホスティングサービスにアップロードして起動してください。';
-          }
-          setAlertMessage({ type: 'error', text: errorMessage });
+          setAlertMessage({ type: 'error', text: error.message });
         } finally {
           setIsConnecting(false);
         }
@@ -345,29 +276,19 @@
           setDataSource('simulation');
           setIsConnecting(false);
           setAlertMessage({ type: 'success', text: 'カラフルなシミュレーション天気予報データを再作成しました！' });
-          setSelectedDateIndex(0); // リフレッシュ時にもリセット
+          setSelectedDateIndex(0);
         }, 800);
       };
 
       const svgParams = useMemo(() => {
-        const width = 600;
-        const height = 210;
-        const paddingLeft = 45;
-        const paddingRight = 25;
-        const paddingTop = 25;
-        const paddingBottom = 35;
-        const minTempScale = -5;
-        const maxTempScale = 35;
-        const tempRange = maxTempScale - minTempScale;
-        const chartWidth = width - paddingLeft - paddingRight;
-        const chartHeight = height - paddingTop - paddingBottom;
-
+        const width = 600, height = 210, paddingLeft = 45, paddingRight = 25, paddingTop = 25, paddingBottom = 35;
+        const minTempScale = -5, maxTempScale = 35, tempRange = maxTempScale - minTempScale;
+        const chartWidth = width - paddingLeft - paddingRight, chartHeight = height - paddingTop - paddingBottom;
         return { width, height, paddingLeft, paddingRight, paddingTop, paddingBottom, minTempScale, maxTempScale, tempRange, chartWidth, chartHeight };
       }, []);
 
       const chartPaths = useMemo(() => {
         if (currentCityData.length === 0) return { maxPath: '', minPath: '', points: [] };
-
         const { paddingLeft, paddingTop, minTempScale, tempRange, chartWidth, chartHeight } = svgParams;
         const stepX = chartWidth / (currentCityData.length - 1 || 1);
 
@@ -380,7 +301,6 @@
 
         const maxPath = points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x} ${p.yMax}`).join(' ');
         const minPath = points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x} ${p.yMin}`).join(' ');
-
         return { maxPath, minPath, points };
       }, [currentCityData, svgParams]);
 
@@ -398,13 +318,11 @@
 
       return (
         <div className={`min-h-screen transition-colors duration-300 font-sans ${darkMode ? 'bg-indigo-950 text-indigo-100' : 'bg-rose-50/40 text-slate-800'}`}>
-          
-          {/* ナビゲーション */}
           <header className={`sticky top-0 z-30 backdrop-blur-md border-b transition-colors ${darkMode ? 'bg-indigo-900/80 border-indigo-950/40' : 'bg-white/80 border-rose-100'}`}>
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="flex justify-between items-center h-16">
                 <div className="flex items-center space-x-3">
-                  <div className="p-2.5 bg-gradient-to-br from-pink-400 via-rose-400 to-amber-400 rounded-full text-white shadow-lg shadow-pink-500/20 flex items-center justify-center">
+                  <div className="p-2.5 bg-gradient-to-br from-pink-400 via-rose-400 to-amber-400 rounded-full text-white shadow-lg flex items-center justify-center">
                     <Icon name="Sparkles" className="w-5 h-5 animate-spin" />
                   </div>
                   <div>
@@ -414,9 +332,8 @@
                 </div>
 
                 <nav className="hidden md:flex space-x-2">
-                  <button onClick={() => setActiveTab('dashboard')} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${activeTab === 'dashboard' ? (darkMode ? 'bg-indigo-800 text-pink-300' : 'bg-pink-100 text-pink-600') : 'text-slate-500 hover:text-pink-500'}`}>ダッシュボード</button>
-                  <button onClick={() => setActiveTab('gas-guide')} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${activeTab === 'gas-guide' ? (darkMode ? 'bg-indigo-800 text-pink-300' : 'bg-pink-100 text-pink-600') : 'text-slate-500 hover:text-pink-500'}`}>GAS連携ガイド</button>
-                  <button onClick={() => setActiveTab('settings')} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${activeTab === 'settings' ? (darkMode ? 'bg-indigo-800 text-pink-300' : 'bg-pink-100 text-pink-600') : 'text-slate-500 hover:text-pink-500'}`}>接続・詳細設定</button>
+                  <button onClick={() => setActiveTab('dashboard')} className={`px-4 py-2 rounded-full text-xs font-bold ${activeTab === 'dashboard' ? (darkMode ? 'bg-indigo-800 text-pink-300' : 'bg-pink-100 text-pink-600') : 'text-slate-500 hover:text-pink-500'}`}>ダッシュボード</button>
+                  <button onClick={() => setActiveTab('settings')} className={`px-4 py-2 rounded-full text-xs font-bold ${activeTab === 'settings' ? (darkMode ? 'bg-indigo-800 text-pink-300' : 'bg-pink-100 text-pink-600') : 'text-slate-500 hover:text-pink-500'}`}>接続・詳細設定</button>
                 </nav>
 
                 <div className="flex items-center space-x-3">
@@ -428,11 +345,10 @@
             </div>
           </header>
 
-          {/* モバイルナビ */}
           <div className={`md:hidden flex justify-around border-b px-2 py-1 ${darkMode ? 'bg-indigo-900/60' : 'bg-white/60'}`}>
-            {['dashboard', 'gas-guide', 'settings'].map((tab) => (
+            {['dashboard', 'settings'].map((tab) => (
               <button key={tab} onClick={() => setActiveTab(tab)} className={`flex-1 py-2 text-center text-xs font-bold rounded-full ${activeTab === tab ? 'text-pink-500 bg-pink-50' : 'text-slate-500'}`}>
-                {tab === 'dashboard' ? '表示' : tab === 'gas-guide' ? 'GAS作成' : '連携'}
+                {tab === 'dashboard' ? '表示' : '連携'}
               </button>
             ))}
           </div>
@@ -462,13 +378,12 @@
                     <div className="flex flex-wrap gap-3 w-full lg:w-auto">
                       <button onClick={dataSource === 'spreadsheet' ? handleConnectSpreadsheet : handleRefreshSimulation} className={jellyButtonStyle('bg-white text-rose-500 font-extrabold text-xs px-5 py-3 w-full sm:w-auto flex items-center justify-center space-x-2')}>
                         <Icon name="RefreshCw" className={`w-3.5 h-3.5 ${isConnecting ? 'animate-spin' : ''}`} />
-                        <span>{isConnecting ? 'ぷるぷる同期中...' : (dataSource === 'spreadsheet' ? 'スプレッドシート再読込' : '予報を更新する')}</span>
+                        <span>{isConnecting ? 'ぷるぷる同期中...' : (dataSource === 'spreadsheet' ? 'データ再読込' : '予報を更新する')}</span>
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {/* 都市切り替えパネル */}
                 <div className="space-y-3">
                   <label className="text-xs font-black tracking-widest text-pink-400 dark:text-pink-300 flex items-center space-x-1.5 uppercase pl-1">
                     <Icon name="MapPin" className="w-4 h-4 text-pink-500" />
@@ -492,10 +407,7 @@
                   </div>
                 </div>
 
-                {/* 気温グラフ ＆ ハイライト */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  
-                  {/* 今日（または選択された日付）のハイライト */}
                   <div className={jellyStyle(darkMode ? 'bg-indigo-900 p-6 shadow-xl' : 'bg-white p-6 shadow-xl')}>
                     <div className="flex justify-between items-start">
                       <div>
@@ -505,7 +417,6 @@
                         <h3 className="text-2xl font-black mt-1 text-slate-800 dark:text-white">{currentCityInfo?.name}</h3>
                       </div>
                       
-                      {/* 📅 日付選択プルダウン */}
                       <div className="relative">
                         <select 
                           value={selectedDateIndex}
@@ -563,7 +474,6 @@
                     </div>
                   </div>
 
-                  {/* 折れ線 */}
                   <div className={jellyStyle(darkMode ? 'bg-indigo-900 p-6 lg:col-span-2' : 'bg-white p-6 lg:col-span-2')}>
                     <h3 className="font-black text-slate-700 dark:text-white text-base">これからの週間気温の推移</h3>
                     <div className="relative w-full overflow-hidden mt-4">
@@ -579,19 +489,15 @@
                         })}
                         <line x1={svgParams.paddingLeft} y1={svgParams.paddingTop} x2={svgParams.paddingLeft} y2={svgParams.paddingTop + svgParams.chartHeight} stroke="#f472b6" strokeWidth="2" />
                         
-                        {/* パス */}
                         <path d={chartPaths.maxPath} fill="none" stroke="#fb7185" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
                         <path d={chartPaths.minPath} fill="none" stroke="#60a5fa" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
 
-                        {/* ラベル */}
                         {chartPaths.points.map((p, idx) => (
                           <text key={idx} x={p.x} y={svgParams.height - 8} fill={darkMode ? '#a5b4fc' : '#8c1d40'} fontSize="9" textAnchor="middle" className="font-black">{p.day.date.split(' ')[0]}</text>
                         ))}
 
-                        {/* ドット */}
                         {chartPaths.points.map((p, idx) => (
                           <g key={`dots-${idx}`} className="cursor-pointer" onClick={() => setSelectedDateIndex(idx)}>
-                            {/* 選択されている日付はドットを大きくハイライト */}
                             {idx === selectedDateIndex && (
                               <circle cx={p.x} cy={p.yMax} r="10" fill="#f43f5e" opacity="0.3" className="animate-pulse" />
                             )}
@@ -604,7 +510,6 @@
                   </div>
                 </div>
 
-                {/* テーブル */}
                 <div className={jellyStyle(darkMode ? 'bg-indigo-900 p-6' : 'bg-white p-6 shadow-xl')}>
                   <h3 className="font-black text-base">週間詳細予報テーブル</h3>
                   <div className="overflow-x-auto mt-4">
@@ -644,27 +549,16 @@
               </div>
             )}
 
-            {/* ガイドタブ */}
-            {activeTab === 'gas-guide' && (
-              <div className={jellyStyle('bg-white p-8 animate-fadeIn')}>
-                <h2 className="text-xl font-black text-rose-500">気象庁データ自動同期手順</h2>
-                <ol className="list-decimal list-inside space-y-4 text-xs font-bold mt-4 text-slate-600">
-                  <li>新しい Google スプレッドシート を作成し、シート名を「天気データ」にします。</li>
-                  <li>メニューの「拡張機能」＞「Apps Script」を開きます。</li>
-                  <li>チャット欄に生成された <b>WeatherFetch.gs</b> のコードを貼り付け、保存します。</li>
-                  <li>シートのメニュー「ファイル」＞「共有」＞「ウェブに公開」に進み、リンク形式を<b>「カンマ区切り形式 (CSV)」</b>に選んで公開ボタンを押し、URLをコピーします。</li>
-                  <li>アプリの「接続・詳細設定」のURL入力エリアに貼り付け、「ちゅるんと接続する」をクリックします。</li>
-                </ol>
-              </div>
-            )}
-
-            {/* 設定タブ */}
             {activeTab === 'settings' && (
               <div className="space-y-6 animate-fadeIn">
                 <div className={jellyStyle(darkMode ? 'bg-indigo-900 p-8 shadow-xl' : 'bg-white p-8 shadow-xl')}>
-                  <h2 className="text-xl font-black text-pink-500">スプレッドシート接続</h2>
+                  <h2 className="text-xl font-black text-pink-500">API・スプレッドシート連携</h2>
+                  <p className="text-[10px] text-slate-500 mt-2 font-bold mb-4">
+                    GASから発行されたウェブアプリURL（JSON対応版）を入力してください。<br/>
+                    ※旧バージョンのCSV公開URLも引き続き利用可能です。
+                  </p>
                   <div className="mt-4 space-y-4">
-                    <input type="text" value={spreadsheetUrl} onChange={(e) => setSpreadsheetUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" className="w-full p-3 rounded-full border-2 text-xs text-slate-800" />
+                    <input type="text" value={spreadsheetUrl} onChange={(e) => setSpreadsheetUrl(e.target.value)} placeholder="https://script.google.com/macros/s/.../exec" className="w-full p-3 rounded-full border-2 text-xs text-slate-800" />
                     <button onClick={handleConnectSpreadsheet} className={jellyButtonStyle('bg-pink-500 text-white font-extrabold py-3 px-6 text-xs')}>ちゅるんと接続する</button>
                   </div>
                 </div>
@@ -675,7 +569,6 @@
       );
     }
 
-    // 描画実行
     const root = ReactDOM.createRoot(document.getElementById('root'));
     root.render(<App />);
   </script>
